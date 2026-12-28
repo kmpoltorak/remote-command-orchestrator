@@ -1,6 +1,6 @@
 module github.com/kmpoltorak/remote-command-orchestrator
 
-go 1.27.1
+go 1.27.5
 
 require (
 	golang.org/x/crypto v0.57.0
