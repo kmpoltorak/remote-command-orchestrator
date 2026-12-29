@@ -1,0 +1,31 @@
+{{template "top" .}}
+  <div class="side">{{template "runs" .}}</div>
+  <div class="content">
+  {{with .Run}}
+    <section class="card" role="status">
+      <div class="headline">
+        <div>
+          <strong>{{.Job}}</strong>
+          <p class="muted">{{with .Report}}{{.Summary}} in {{.Duration}}{{else}}Running on {{.Hosts}} hosts. This page reloads every 3 seconds.{{end}}</p>
+        </div>
+        <span class="pill {{if not .Report}}warn{{else if .Report.OK}}ok{{else}}bad{{end}}">{{if not .Report}}running{{else if .Report.OK}}succeeded{{else}}failed{{end}}</span>
+      </div>
+    </section>
+    {{with .Report}}
+    <section class="card">
+      <h2 class="section">Results</h2>
+      <div class="hosts">
+      {{range .Hosts}}
+      <details{{if ne .Status "SUCCESS"}} open{{end}}>
+        <summary><span class="mono">{{.Host}}</span><span class="dot {{if eq .Status "SUCCESS"}}ok{{else}}bad{{end}}">{{.Status}}</span><span class="muted">{{.Duration}}{{with .FailedStep}} · {{.}}{{end}}{{with .Reason}} · {{.}}{{end}}</span></summary>
+        <ol class="steps">{{range .Steps}}<li>{{.Name}} <span class="{{if eq .Status "SUCCESS"}}ok{{else if eq .Status "SKIPPED"}}muted{{else}}bad{{end}} small">{{.Status}}</span> <span class="muted small">{{.Duration}}{{with .Reason}} · {{.}}{{end}}{{with .Note}} · {{.}}{{end}}</span>
+          <pre class="box">$ {{.Command}}{{range lines .Stdout .Stderr}}
+{{.}}{{end}}</pre></li>{{end}}</ol>
+      </details>
+      {{end}}
+      </div>
+    </section>
+    {{end}}
+  {{end}}
+  </div>
+{{template "bottom"}}

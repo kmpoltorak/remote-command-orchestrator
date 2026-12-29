@@ -42,6 +42,7 @@ Usage:
   rco run      -i INVENTORY -j JOB [selectors] [options]              preview only
   rco run      -i INVENTORY -j JOB [selectors] [options] --execute    apply changes
   rco validate -j JOB [-i INVENTORY [selectors]]                      check without connecting
+  rco serve    -i INVENTORY --jobs DIR [--allow-execute]              web page, see rco serve --help
   rco version
   rco help
 
@@ -66,6 +67,8 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		return run(args[1:], stdout, stderr, false)
 	case "validate":
 		return run(args[1:], stdout, stderr, true)
+	case "serve":
+		return serve(args[1:], stdout, stderr)
 	case "version", "--version":
 		fmt.Fprintln(stdout, "rco", version(debug.ReadBuildInfo))
 		return ExitOK
@@ -409,7 +412,8 @@ type dryStep struct {
 	Mode    string `json:"mode,omitempty" yaml:"mode,omitempty"` // reboot | disconnect | fire and forget
 }
 
-func printPreview(w io.Writer, format string, r *runner.Runner, maxFailures int) int {
+// preview lists what r would do on each host.
+func preview(r *runner.Runner) []dryHost {
 	var out []dryHost
 	for _, p := range r.Plans {
 		d := dryHost{Host: p.Target.Name, Address: p.Target.Addr(), User: p.Target.Username}
@@ -421,6 +425,11 @@ func printPreview(w io.Writer, format string, r *runner.Runner, maxFailures int)
 		}
 		out = append(out, d)
 	}
+	return out
+}
+
+func printPreview(w io.Writer, format string, r *runner.Runner, maxFailures int) int {
+	out := preview(r)
 	if format != "table" {
 		if err := encode(w, format, out); err != nil {
 			return ExitError

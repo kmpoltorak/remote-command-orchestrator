@@ -1,0 +1,57 @@
+{{template "top" .}}
+  <div class="side">
+    <form method="get" action="/">
+      <fieldset class="card">
+        <h2>Job</h2>
+        {{range .Jobs}}
+        <label class="choice"><input type="radio" name="job" value="{{.ID}}" required{{if .Error}} disabled{{end}}{{if eq .ID $.JobID}} checked{{end}}>
+          <span>{{.ID}}{{if .Error}}<small class="bad">{{.Error}}</small>{{else}}<small class="muted">{{with .Job.Description}}{{.}} · {{end}}{{len .Job.Steps}} steps · stops after {{.Job.MaxFailures}} failed</small>{{end}}</span></label>
+        {{else}}<p class="muted">No jobs in the directory.</p>{{end}}
+      </fieldset>
+      <fieldset class="card">
+        <h2>Hosts</h2>
+        {{range .Groups}}
+        <div class="group"><p class="muted small">{{.Name}}</p>
+          {{range .Hosts}}<label class="choice host"><input type="checkbox" name="host" value="{{.}}"{{if index $.Selected .}} checked{{end}}><span class="mono">{{.}}</span></label>{{end}}
+        </div>
+        {{end}}
+      </fieldset>
+      <button type="submit">Preview</button>
+    </form>
+    {{template "runs" .}}
+  </div>
+  <div class="content">
+    {{with .Error}}<p class="card alert" role="alert">{{.}}</p>{{end}}
+    {{with .Plan}}
+    <section class="card">
+      <div class="headline">
+        <div>
+          <strong>{{.Entry.Job.Name}}</strong>
+          <p class="muted">{{len .Hosts}} host{{if ne (len .Hosts) 1}}s{{end}} · nothing was contacted · {{if .MaxFailures}}stops starting new hosts after {{.MaxFailures}} failed{{else}}never stops early{{end}}</p>
+        </div>
+        {{if $.Execute}}
+        <form method="post" action="/run">
+          <input type="hidden" name="job" value="{{.Entry.ID}}">
+          <input type="hidden" name="digest" value="{{.Digest}}">
+          {{range .Hosts}}<input type="hidden" name="host" value="{{.Host}}">{{end}}
+          <button type="submit" class="run">Run on {{len .Hosts}} host{{if ne (len .Hosts) 1}}s{{end}}</button>
+        </form>
+        {{else}}<span class="pill ok">preview</span>{{end}}
+      </div>
+    </section>
+    <section class="card">
+      <h2 class="section">What will run</h2>
+      <div class="hosts">
+      {{range $i, $h := .Hosts}}
+      <details{{if eq $i 0}} open{{end}}>
+        <summary><span class="mono">{{.Host}}</span><span class="muted mono">{{.User}}@{{.Address}}{{with .Bastion}} via {{.}}{{end}}</span></summary>
+        <ol class="steps">{{range .Steps}}<li>{{.Name}} <span class="muted small">{{if .Sudo}}sudo · {{end}}timeout {{.Timeout}}{{with .Mode}} · {{.}}{{end}}</span><pre class="box">{{.Command}}</pre></li>{{end}}</ol>
+      </details>
+      {{end}}
+      </div>
+    </section>
+    {{else}}{{if not .Error}}
+    <section class="card empty"><strong>No preview yet</strong><p>Choose a job and at least one host. The preview shows every command and contacts nothing.{{if .Execute}} You run it from there.{{end}}</p></section>
+    {{end}}{{end}}
+  </div>
+{{template "bottom"}}
