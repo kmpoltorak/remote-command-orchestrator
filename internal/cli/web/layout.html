@@ -1,0 +1,28 @@
+{{define "top"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remote Command Orchestrator</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top"><div>
+  <a class="brand" href="/"><div><h1>Remote Command Orchestrator</h1><p>One job, many hosts, over SSH</p></div></a>
+  {{if .Execute}}<span class="pill warn">can run jobs</span>{{else}}<span class="pill ok">preview only</span>{{end}}
+</div></header>
+<main>{{end}}
+
+{{define "runs"}}{{with .Runs}}
+    <section class="card">
+      <h2>Runs</h2>
+      <ul class="list">{{range .}}<li><a href="/runs/{{.ID}}"{{if eq .ID $.Current}} aria-current="page"{{end}}>#{{.ID}} {{.Job}}
+        <small class="muted">{{.Started.Format "2006-01-02 15:04:05"}} UTC</small>
+        <small class="{{if not .Report}}warn{{else if .Report.OK}}ok{{else}}bad{{end}}">{{with .Report}}{{.Summary}}{{else}}running on {{.Hosts}} hosts{{end}}</small></a></li>{{end}}</ul>
+    </section>
+{{end}}{{end}}
+
+{{define "bottom"}}</main>
+</body>
+</html>
+{{end}}
