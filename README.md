@@ -30,6 +30,13 @@ Download a binary for Linux (amd64, arm64, armv7) or macOS from
 go install github.com/kmpoltorak/remote-command-orchestrator/cmd/rco@latest
 ```
 
+Or use the image for amd64 and arm64, with the inventory, jobs and `known_hosts` mounted:
+
+```bash
+docker run --rm -v "$PWD:/work:ro" -w /work ghcr.io/kmpoltorak/remote-command-orchestrator \
+  run -i hosts.yaml -j jobs/configure-ntp --known-hosts /work/known_hosts
+```
+
 Hosts need `sh`, `mktemp`, `dirname`, `cp`, `chmod` and `mv` (busybox is
 enough), plus `bash` for `script:` steps and `sudo` for `sudo:` steps.
 
@@ -211,7 +218,7 @@ make integration   # tests against Docker containers (OpenSSH, and dropbear with
 ```
 
 Unit tests run against an in-process SSH server that can drop connections,
-hang, and fake reboots. Pushing a `v*` tag publishes a release. Keep personal
+hang, and fake reboots. Pushing a `vX.Y.Z` tag publishes binaries and the image. Keep personal
 inventories in `local/` (git-ignored).
 
 Built with an AI coding assistant. I wrote the spec and reviewed every change.
