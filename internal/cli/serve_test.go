@@ -73,10 +73,13 @@ func previewed(t *testing.T, base string, hosts ...string) url.Values {
 func TestWebNeedsThePassword(t *testing.T) {
 	f := setup(t)
 	s, srv := web(t, f, true)
-	for _, path := range []string{"/", "/runs/1", "/style.css"} {
+	for _, path := range []string{"/", "/runs/1", "/style.css", "/icon.svg"} {
 		if code, _ := call(t, "GET", srv.URL+path, nil, "Authorization", ""); code != http.StatusUnauthorized {
 			t.Errorf("%s without a password: %d", path, code)
 		}
+	}
+	if code, body := call(t, "GET", srv.URL+"/icon.svg", nil); code != http.StatusOK || !strings.HasPrefix(body, "<svg") {
+		t.Errorf("icon: %d", code)
 	}
 	form := previewed(t, srv.URL, "web-01")
 	if code, _ := call(t, "POST", srv.URL+"/run", form, "Authorization", "Basic bWU6d3Jvbmc="); code != http.StatusUnauthorized {
