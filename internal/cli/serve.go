@@ -184,6 +184,8 @@ type hostGroup struct {
 
 type view struct {
 	Execute bool
+	JobsDir string
+	Files   []string // the inventory
 	Runs    []webRun // newest first
 	Current int      // the run shown by run.html
 	Run     *webRun
@@ -201,6 +203,7 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("GET /{$}", s.index)
 	mux.HandleFunc("POST /run", s.start)
 	mux.HandleFunc("GET /runs/{id}", s.show)
+	mux.HandleFunc("POST /runs/delete", s.remove)
 	for _, name := range []string{"style.css", "icon.svg"} {
 		mux.HandleFunc("GET /"+name, func(w http.ResponseWriter, r *http.Request) {
 			http.ServeFileFS(w, r, webFiles, "web/"+name)
@@ -344,7 +347,7 @@ func (s *server) render(w http.ResponseWriter, status int, id string, hosts []st
 
 // view copies what every page shows, so templates never race with a running job.
 func (s *server) view() view {
-	v := view{Execute: s.execute}
+	v := view{Execute: s.execute, JobsDir: s.jobs, Files: s.inv}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, run := range s.runs {
@@ -375,9 +378,7 @@ func (s *server) start(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "this server only previews (started without --allow-execute)", http.StatusForbidden)
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "unreadable form", http.StatusBadRequest)
+	if !readForm(w, r) {
 		return
 	}
 	id, hosts := r.PostForm.Get("job"), r.PostForm["host"]
@@ -429,6 +430,37 @@ func (s *server) start(w http.ResponseWriter, r *http.Request) {
 		s.opts.Logger.Info("finished", "run", entry.ID, "result", rep.Summary.String())
 	}()
 	http.Redirect(w, r, fmt.Sprintf("/runs/%d", entry.ID), http.StatusSeeOther)
+}
+
+func readForm(w http.ResponseWriter, r *http.Request) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "unreadable form", http.StatusBadRequest)
+		return false
+	}
+	return true
+}
+
+// remove forgets the results of the runs in the form. A running job stays: it is also what
+// keeps a second one from starting.
+func (s *server) remove(w http.ResponseWriter, r *http.Request) {
+	if !readForm(w, r) {
+		return
+	}
+	ids := r.PostForm["id"]
+	chosen := func(e *webRun) bool { return slices.Contains(ids, strconv.Itoa(e.ID)) }
+	s.mu.Lock()
+	running := slices.ContainsFunc(s.runs, func(e *webRun) bool { return e.Report == nil && chosen(e) })
+	if !running {
+		s.runs = slices.DeleteFunc(s.runs, chosen)
+	}
+	s.mu.Unlock()
+	if running {
+		http.Error(w, "the job is still running; delete its result when it is done", http.StatusConflict)
+		return
+	}
+	s.opts.Logger.Info("results deleted", "runs", ids, "client", r.RemoteAddr)
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 func (s *server) show(w http.ResponseWriter, r *http.Request) {

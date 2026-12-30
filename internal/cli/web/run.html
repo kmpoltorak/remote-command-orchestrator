@@ -10,6 +10,12 @@
         </div>
         <span class="pill {{if not .Report}}warn{{else if .Report.OK}}ok{{else}}bad{{end}}">{{if not .Report}}running{{else if .Report.OK}}succeeded{{else}}failed{{end}}</span>
       </div>
+      {{if .Report}}<button type="button" class="danger" popovertarget="delete-run">Delete run</button>
+      <form id="delete-run" class="card" method="post" action="/runs/delete" popover>
+        <p>Delete run #{{.ID}} with its results? This cannot be undone.</p>
+        <input type="hidden" name="id" value="{{.ID}}">
+        {{template "confirm" "delete-run"}}
+      </form>{{end}}
     </section>
     {{with .Report}}
     <section class="card">
