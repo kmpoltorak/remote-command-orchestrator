@@ -3,6 +3,7 @@
     <form method="get" action="/">
       <fieldset class="card">
         <h2>Job</h2>
+        <p class="muted small">The YAML files in <code>{{.JobsDir}}</code> on the server.</p>
         {{range .Jobs}}
         <label class="choice"><input type="radio" name="job" value="{{.ID}}" required{{if .Error}} disabled{{end}}{{if eq .ID $.JobID}} checked{{end}}>
           <span>{{.ID}}{{if .Error}}<small class="bad">{{.Error}}</small>{{else}}<small class="muted">{{with .Job.Description}}{{.}} · {{end}}{{len .Job.Steps}} steps · stops after {{.Job.MaxFailures}} failed</small>{{end}}</span></label>
@@ -10,6 +11,7 @@
       </fieldset>
       <fieldset class="card">
         <h2>Hosts</h2>
+        <p class="muted small">From {{range $i, $f := .Files}}{{if $i}}, {{end}}<code>{{$f}}</code>{{end}} on the server.</p>
         {{range .Groups}}
         <div class="group"><p class="muted small">{{.Name}}</p>
           {{range .Hosts}}<label class="choice host"><input type="checkbox" name="host" value="{{.}}"{{if index $.Selected .}} checked{{end}}><span class="mono">{{.}}</span></label>{{end}}

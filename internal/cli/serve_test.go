@@ -10,8 +10,11 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/kmpoltorak/remote-command-orchestrator/internal/runner"
 )
 
 const webPassword = "correct horse battery"
@@ -162,6 +165,50 @@ func TestWebRefusals(t *testing.T) {
 	}
 	if f.srv.Conns.Load() != 0 {
 		t.Error("a refused run connected")
+	}
+}
+
+func TestWebDeletesResults(t *testing.T) {
+	f := setup(t)
+	s, srv := web(t, f, true)
+	done := &runner.Report{}
+	s.runs = []*webRun{{ID: 4, Job: "four"}, {ID: 3, Job: "three", Report: done}, {ID: 2, Job: "two", Report: done}, {ID: 1, Job: "one", Report: done}}
+	kept := func() (ids []int) {
+		for _, run := range s.runs {
+			ids = append(ids, run.ID)
+		}
+		return ids
+	}
+	del := func(header []string, ids ...string) (int, string) {
+		return call(t, "POST", srv.URL+"/runs/delete", url.Values{"id": ids}, header...)
+	}
+
+	if _, body := call(t, "GET", srv.URL+"/runs/4", nil); strings.Contains(body, "Delete run") || strings.Contains(body, `name="id" value="4"`) {
+		t.Error("the page offers to delete a running job")
+	}
+	if code, _ := del(nil, "4", "3"); code != http.StatusConflict || len(s.runs) != 4 {
+		t.Errorf("a running job: %d, kept %v", code, kept())
+	}
+	if code, _ := del([]string{"Sec-Fetch-Site", "cross-site"}, "3"); code != http.StatusForbidden || len(s.runs) != 4 {
+		t.Errorf("another site: %d, kept %v", code, kept())
+	}
+	if _, body := call(t, "GET", srv.URL+"/runs/3", nil); !strings.Contains(body, "Delete run #3") {
+		t.Error("no way to delete a finished run")
+	}
+	code, body := del(nil, "2", "99") // follows the redirect to /
+	if code != http.StatusOK || !slices.Equal(kept(), []int{4, 3, 1}) || strings.Contains(body, "/runs/2") {
+		t.Errorf("deleting run 2: %d, kept %v", code, kept())
+	}
+	if code, _ := call(t, "GET", srv.URL+"/runs/2", nil); code != http.StatusNotFound {
+		t.Errorf("a deleted run: %d", code)
+	}
+	// "Delete all" sends the finished runs that the page listed.
+	var all []string
+	for _, m := range regexp.MustCompile(`name="id" value="(\d+)"`).FindAllStringSubmatch(body, -1) {
+		all = append(all, m[1])
+	}
+	if code, _ := del(nil, all...); code != http.StatusOK || !slices.Equal(kept(), []int{4}) {
+		t.Errorf("deleting all %v: %d, kept %v", all, code, kept())
 	}
 }
 

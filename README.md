@@ -216,11 +216,13 @@ rco serve -i hosts.yaml --jobs jobs/ --allow-execute    # can also run
 - It listens on `127.0.0.1:8080` (`--listen`) over plain HTTP: put a TLS reverse
   proxy in front before anyone else uses it. `/healthz` needs no password.
 - With `--allow-execute`, whoever has the password can run every job in the
-  directory on every host in the inventory. Jobs and hosts cannot be added from the page.
+  directory on every host in the inventory. Jobs and hosts cannot be added from the page:
+  it reads the directory and the inventory again on every request, so change the files.
 - A run starts only from a preview. If the job or the hosts changed since then,
   it is refused. One job runs at a time.
 - Variables come from the job and the inventory only; the page has no field for them.
-- Results are kept in memory and are gone after a restart.
+- Results are kept in memory and are gone after a restart. "Delete run" and "Delete all"
+  remove them earlier; a running job stays.
 
 ## Limitations
 

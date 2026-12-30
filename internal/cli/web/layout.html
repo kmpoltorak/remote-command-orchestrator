@@ -16,12 +16,22 @@
 
 {{define "runs"}}{{with .Runs}}
     <section class="card">
-      <h2>Runs</h2>
+      <div class="headline"><h2>Runs</h2>
+        {{if gt (len .) 1}}<button type="button" class="danger" popovertarget="delete-all">Delete all</button>
+        <form id="delete-all" class="card" method="post" action="/runs/delete" popover>
+          <p>Delete the results of all finished runs? This cannot be undone.</p>
+          {{range .}}{{if .Report}}<input type="hidden" name="id" value="{{.ID}}">{{end}}{{end}}
+          {{template "confirm" "delete-all"}}
+        </form>{{end}}
+      </div>
       <ul class="list">{{range .}}<li><a href="/runs/{{.ID}}"{{if eq .ID $.Current}} aria-current="page"{{end}}>#{{.ID}} {{.Job}}
         <small class="muted">{{.Started.Format "2006-01-02 15:04:05"}} UTC</small>
         <small class="{{if not .Report}}warn{{else if .Report.OK}}ok{{else}}bad{{end}}">{{with .Report}}{{.Summary}}{{else}}running on {{.Hosts}} hosts{{end}}</small></a></li>{{end}}</ul>
     </section>
 {{end}}{{end}}
+
+{{/* The page allows no scripts, so the question before a delete is a popover form. */}}
+{{define "confirm"}}<div class="buttons"><button type="submit" class="run">Delete</button><button type="button" class="plain" popovertarget="{{.}}" popovertargetaction="hide">Cancel</button></div>{{end}}
 
 {{define "bottom"}}</main>
 </body>
